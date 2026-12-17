@@ -1,12 +1,12 @@
 # DocFlow Mini
 
-Консольний реєстр актів і рахунків. У пакеті кожен документ отримує окремий результат. Після відмови можна повторити лише потрібний ID. Підписання змінює стан у пам’яті, Ptah і Vchasno імітують доставку локально. Правила та квитанції вигадані.
+DocFlow Mini is a console app for tracking acceptance certificates and invoices. Each document in a batch gets its own delivery result, so you can retry a failed delivery by ID. Signing updates the document’s status in memory. Ptah and Vchasno simulate delivery locally using fictional rules and receipts.
 
-Кожен запуск відновлює шість прикладів. При виході зміни та журнал сеансу зникають. Команда 10 і демо залишають окремі файли UTF-8 JSON у `exports/`. Автоматичного імпорту немає.
+Each session starts with the same six sample documents. When you exit, the app discards your changes and the session’s event history. Menu option 10 and the demo each save a separate UTF-8 JSON file in `exports/`. These files remain on disk, but the app does not import them automatically.
 
-## Запуск
+## Getting started
 
-Потрібен .NET 10 SDK (перевірено на 10.0.405), ціль `net10.0`, C# 12. З батьківської папки виконай перший рядок один раз. Команди запуску незалежні.
+Install the .NET 10 SDK (tested with 10.0.405). The project targets `net10.0` and uses C# 12. From the parent directory, run the first command once, then build the project. Choose any of the three `dotnet run` commands to start the interactive menu, demo, or self-tests.
 
 ```sh
 cd DocFlowMini
@@ -16,19 +16,19 @@ dotnet run -- --demo
 dotnet run -- --self-test
 ```
 
-У меню `0` завершує сеанс, `/` скасовує введення. Команда 2 задає відбір для реєстру, звіту (9) і експорту (10). Enter пропускає критерій. Команда 11 очищає відбір. На сторінках використовуй `+`, `-` і Enter.
+The console interface is in Ukrainian. Enter `0` to exit or `/` to cancel the current input. Option `2` sets filters for the registry, report (`9`), and export (`10`). Press Enter to skip a filter or choose `11` to clear all filters. Use `+` and `-` to move between pages and Enter to return to the menu.
 
-## Повтори відмову вручну
+## Reproduce a delivery failure and retry
 
-1. Запусти `dotnet run`. Введи по черзі `7`, `3`, `1` і залиш ліміт порожнім (Enter). Ptah відмовить.
-2. Введи `3` і ID `3`. Знайди `Signed` та подію `DeliveryFailed`. Натисни Enter.
-3. Введи `7`, `3`, `2`, потім Enter без ліміту. Vchasno поверне `VC-0003`.
-4. Відкрий `3` → `3` → `+`. На другій сторінці є `Sent`. Enter → `0`.
-5. Для скасування в новому сеансі спробуй `7` → `6` → `1` → `10` (10 мс при затримці 400 мс).
+1. Run `dotnet run`. Enter `7` to send a document, `3` for the document ID, and `1` for Ptah. Press Enter to leave the timeout blank. Ptah will reject the delivery.
+2. Choose `3` to view document details and enter ID `3`. Check that the status is still `Signed` and the history contains a `DeliveryFailed` event. Press Enter.
+3. Enter `7`, `3`, and `2` to retry through Vchasno. Press Enter to leave the timeout blank. Vchasno will return receipt `VC-0003`.
+4. Enter `3` → `3` → `+`. The second page of the event history should show `Sent`. Press Enter, then enter `0` to exit.
+5. To try cancellation, start a new session and enter `7` → `6` → `1` → `10`. This sets a 10 ms timeout for a simulated 400 ms delay.
 
-## Перевір себе
+## Verify the results
 
-Уривок з `--demo` після пакета та повтору №3 за іншим каналом
+After sending the batch and retrying document 3 through the other provider, `--demo` prints the following totals. In the output, `Разом` means “Total” and `грн` means Ukrainian hryvnias (UAH).
 
 ```text
 Draft · 2 · 1200,50 грн
@@ -37,17 +37,21 @@ Sent · 4 · 7648,75 грн
 Разом · 7 · 9000,00 грн
 ```
 
-Наприкінці демо прочитає JSON і покаже шлях. Після власних змін запусти `dotnet run -- --self-test`. Очікуй `Пройдено 15/15 · помилок 0`. При `FAIL` читай номер, причину та стек у [SelfTests.cs](Scenarios/SelfTests.cs). Обидва режими повертають 0 при успіху. У zsh перевір код одразу командою `echo $?`.
+The demo reads the exported JSON file back, verifies its contents, and prints the file path.
 
-## Карта проєкту
+After making changes, run `dotnet run -- --self-test`. Look for `Пройдено 15/15 · помилок 0` (15 of 15 passed, 0 errors). If you see `FAIL`, use the scenario number, error message, and stack trace to locate the failing check in [SelfTests.cs](Scenarios/SelfTests.cs).
 
-| Де | Що шукати |
+Both the demo and the self-tests return exit code `0` on success. In zsh, run `echo $?` immediately afterward to check the exit code.
+
+## Project structure
+
+| Location | Contents |
 |---|---|
-| [Program.cs](Program.cs) | Старт і залежності |
-| ConsoleUi/ | Команди, введення й таблиці |
-| Domain/ | Правила станів та історія |
-| Application/ | Операції, фільтри, сторінки й звіти |
-| Delivery/ | Інтерфейс і два імітатори |
-| Infrastructure/ | Початкові дані й запис JSON |
-| Scenarios/ | Демо й перевірки |
-| docs/ | [Почати навчання](docs/LEARNING.md#route) |
+| [Program.cs](Program.cs) | Startup and dependency wiring |
+| ConsoleUi/ | Menu commands, input parsing, and tables |
+| Domain/ | Document state transitions and event history |
+| Application/ | Document operations, filters, pagination, and reports |
+| Delivery/ | Sender interface and two simulated providers |
+| Infrastructure/ | Sample data and JSON export |
+| Scenarios/ | Demo and self-tests |
+| docs/ | [Start learning (in Ukrainian)](docs/LEARNING.md#route) |
